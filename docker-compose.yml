@@ -1,0 +1,15 @@
+services:
+  ai-data-analyst:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_data_analysis_agent
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    volumes:
+      - ./.faiss_cache:/app/.faiss_cache
+      - ./.chat_history:/app/.chat_history
+      - ./logs:/app/logs
+    restart: unless-stopped

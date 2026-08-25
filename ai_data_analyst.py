@@ -250,7 +250,7 @@ def build_visualizations(df):
         template="plotly_dark",
     )
     fig_miss.update_layout(**layout_defaults)
-    st.plotly_chart(fig_miss, use_container_width=True)
+    st.plotly_chart(fig_miss, width="stretch")
 
     # ── 2. Numeric distributions (histograms) ────────────────────────────
     if numeric_cols:
@@ -268,7 +268,7 @@ def build_visualizations(df):
                         template="plotly_dark",
                     )
                     fig.update_layout(**layout_defaults)
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
 
         # ── 3. Box plots ──────────────────────────────────────────────────
         st.markdown('<div class="section-header">📦 Box Plots</div>', unsafe_allow_html=True)
@@ -285,7 +285,7 @@ def build_visualizations(df):
             template="plotly_dark",
             **layout_defaults,
         )
-        st.plotly_chart(fig_box, use_container_width=True)
+        st.plotly_chart(fig_box, width="stretch")
 
         # ── 4. Correlation heatmap ────────────────────────────────────────
         if len(numeric_cols) >= 2:
@@ -306,7 +306,7 @@ def build_visualizations(df):
                 template="plotly_dark",
                 **layout_defaults,
             )
-            st.plotly_chart(fig_corr, use_container_width=True)
+            st.plotly_chart(fig_corr, width="stretch")
 
             # ── 5. Scatter matrix ─────────────────────────────────────────
             show_cols = numeric_cols[:5]  # limit for performance
@@ -320,7 +320,7 @@ def build_visualizations(df):
             )
             fig_splom.update_traces(marker=dict(size=3, opacity=0.6))
             fig_splom.update_layout(**layout_defaults)
-            st.plotly_chart(fig_splom, use_container_width=True)
+            st.plotly_chart(fig_splom, width="stretch")
 
             # ── 6. Violin plots ───────────────────────────────────────────
             st.markdown('<div class="section-header">🎻 Violin Plots</div>', unsafe_allow_html=True)
@@ -338,7 +338,7 @@ def build_visualizations(df):
                             template="plotly_dark",
                         )
                         fig_v.update_layout(**layout_defaults)
-                        st.plotly_chart(fig_v, use_container_width=True)
+                        st.plotly_chart(fig_v, width="stretch")
 
     # ── 7. Categorical bar charts ─────────────────────────────────────────
     if cat_cols:
@@ -354,7 +354,7 @@ def build_visualizations(df):
                 template="plotly_dark",
             )
             fig_bar.update_layout(**layout_defaults)
-            st.plotly_chart(fig_bar, use_container_width=True)
+            st.plotly_chart(fig_bar, width="stretch")
 
             # Pie chart for low-cardinality cols
             if df[col].nunique() <= 10:
@@ -365,7 +365,7 @@ def build_visualizations(df):
                     template="plotly_dark",
                 )
                 fig_pie.update_layout(**layout_defaults)
-                st.plotly_chart(fig_pie, use_container_width=True)
+                st.plotly_chart(fig_pie, width="stretch")
 
     # ── 8. Time series (if date cols exist) ──────────────────────────────
     date_cols = df.select_dtypes(include=['datetime64']).columns.tolist()
@@ -381,7 +381,7 @@ def build_visualizations(df):
                 color_discrete_sequence=["#667eea"],
             )
             fig_ts.update_layout(**layout_defaults)
-            st.plotly_chart(fig_ts, use_container_width=True)
+            st.plotly_chart(fig_ts, width="stretch")
 
     # ── 9. Cumulative Distribution (ECDF) ────────────────────────────────
     if numeric_cols:
@@ -398,7 +398,7 @@ def build_visualizations(df):
                         color_discrete_sequence=["#f093fb"],
                     )
                     fig_ecdf.update_layout(**layout_defaults)
-                    st.plotly_chart(fig_ecdf, use_container_width=True)
+                    st.plotly_chart(fig_ecdf, width="stretch")
 
     # ── 10. Bubble Chart (first 3 numeric cols) ──────────────────────────
     if len(numeric_cols) >= 3:
@@ -415,7 +415,7 @@ def build_visualizations(df):
             template="plotly_dark",
         )
         fig_bub.update_layout(**layout_defaults)
-        st.plotly_chart(fig_bub, use_container_width=True)
+        st.plotly_chart(fig_bub, width="stretch")
 
     # ── 11. Treemap (categorical) ─────────────────────────────────────────
     if cat_cols and numeric_cols:
@@ -431,7 +431,7 @@ def build_visualizations(df):
             color_continuous_scale="Plasma",
         )
         fig_tree.update_layout(**layout_defaults)
-        st.plotly_chart(fig_tree, use_container_width=True)
+        st.plotly_chart(fig_tree, width="stretch")
 
     # ── 12. Sunburst (up to 2 cat cols) ──────────────────────────────────
     if len(cat_cols) >= 2 and numeric_cols:
@@ -446,7 +446,7 @@ def build_visualizations(df):
                 color_continuous_scale="Plasma",
             )
             fig_sun.update_layout(**layout_defaults)
-            st.plotly_chart(fig_sun, use_container_width=True)
+            st.plotly_chart(fig_sun, width="stretch")
         except Exception:
             pass
 
@@ -463,7 +463,7 @@ def build_visualizations(df):
             color_discrete_sequence=["#667eea"],
         )
         fig_fun.update_layout(**layout_defaults)
-        st.plotly_chart(fig_fun, use_container_width=True)
+        st.plotly_chart(fig_fun, width="stretch")
 
     # ── 14. Grouped Bar (cat vs numeric) ─────────────────────────────────
     if cat_cols and len(numeric_cols) >= 2:
@@ -479,7 +479,7 @@ def build_visualizations(df):
                 color_discrete_sequence=px.colors.qualitative.Vivid,
             )
             fig_grp.update_layout(**layout_defaults)
-            st.plotly_chart(fig_grp, use_container_width=True)
+            st.plotly_chart(fig_grp, width="stretch")
         except Exception:
             pass
 
@@ -498,7 +498,7 @@ def build_visualizations(df):
                 template="plotly_dark",
             )
             fig_ph.update_layout(**layout_defaults)
-            st.plotly_chart(fig_ph, use_container_width=True)
+            st.plotly_chart(fig_ph, width="stretch")
         except Exception:
             pass
 
@@ -533,11 +533,11 @@ def show_overview(df):
 
     # ── Data preview ──────────────────────────────────────────────────────
     st.markdown('<div class="section-header">👁️ Data Preview</div>', unsafe_allow_html=True)
-    st.dataframe(df.head(50), use_container_width=True, height=300)
+    st.dataframe(df.head(50), width="stretch", height=300)
 
     # ── Descriptive statistics ────────────────────────────────────────────
     st.markdown('<div class="section-header">📐 Descriptive Statistics</div>', unsafe_allow_html=True)
-    st.dataframe(df.describe(include='all').T, use_container_width=True)
+    st.dataframe(df.describe(include='all').T, width="stretch")
 
     # ── Column types table ────────────────────────────────────────────────
     st.markdown('<div class="section-header">🗂️ Column Info</div>', unsafe_allow_html=True)
@@ -550,7 +550,7 @@ def show_overview(df):
         "Unique": df.nunique().values,
         "Sample": [str(df[c].dropna().iloc[0]) if df[c].dropna().shape[0] > 0 else "—" for c in df.columns],
     })
-    st.dataframe(info_df, use_container_width=True)
+    st.dataframe(info_df, width="stretch")
 
 
 # ─── Sidebar ──────────────────────────────────────────────────────────────────

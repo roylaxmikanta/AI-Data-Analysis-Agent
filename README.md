@@ -2,18 +2,22 @@
 
 # 📊 AI Data Analysis Agent
 
-### Upload any dataset. Get instant insights, beautiful visualizations, and AI-powered answers — all for free.
+### Upload any dataset. Get instant insights, beautiful visualizations, and a Hybrid RAG AI chatbot — all for free.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.41%2B-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Groq](https://img.shields.io/badge/Groq-LLaMA--3.3--70B-FF6B35?style=for-the-badge)](https://groq.com)
-[![DuckDB](https://img.shields.io/badge/DuckDB-1.4%2B-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)](https://duckdb.org)
+[![Groq](https://img.shields.io/badge/Groq-groq%2Fcompound-FF6B35?style=for-the-badge)](https://groq.com)
+[![LangChain](https://img.shields.io/badge/LangChain-0.3%2B-1C3C3C?style=for-the-badge)](https://langchain.com)
+[![FAISS](https://img.shields.io/badge/FAISS-Dense_Search-0066CC?style=for-the-badge)](https://faiss.ai)
+[![BM25](https://img.shields.io/badge/BM25-Sparse_Search-8B5CF6?style=for-the-badge)](https://github.com/dorianbrown/rank_bm25)
+[![Tavily](https://img.shields.io/badge/Tavily-Web_Search-FF8C00?style=for-the-badge)](https://tavily.com)
 [![Plotly](https://img.shields.io/badge/Plotly-Interactive-3F4F75?style=for-the-badge&logo=plotly&logoColor=white)](https://plotly.com)
+[![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
 
 <br/>
 
-> **Lightning-fast inference. Free tier included. Just upload and explore.**
+> **Hybrid RAG with BM25 + FAISS → RRF → CRAG Grading → Auto-Retry → Natural Single-Sentence Generation. Lightning-fast via Groq.**
 
 </div>
 
@@ -25,129 +29,169 @@
 
 - 📋 **Instant dataset overview** with smart statistics
 - 📈 **15+ interactive charts** auto-generated from your data
-- 🤖 **An AI chatbot** that understands your data and answers questions in plain English — powered by LLaMA 3.3-70B via Groq
+- 🤖 **Hybrid RAG chatbot** — clean, complete single-sentence answers powered by BM25 + FAISS Hybrid Retrieval, Reciprocal Rank Fusion, CRAG Document Grading, auto-retry, pandas code execution, and persistent memory
 
 No OpenAI key. No monthly bill. Get a free Groq API key and start analyzing instantly.
 
 ---
 
-## 🚀 What's New
+## 🚀 Key Features & Response Formatting
 
-**v2.0 Upgrade: Groq Integration**
-- ⚡ **70x faster inference** — LLaMA 3.3-70B responds in milliseconds
-- 🧠 **Superior model** — 70B parameters vs 8B for better reasoning & accuracy
-- 🆓 **Still free** — Groq's generous free tier has no limits (unlike paid alternatives)
-- 🔒 **Same privacy** — Data stays 100% local, only schema sent to LLM
-- ✨ **Improved SQL generation** — Better handling of edge cases & complex queries
+### 💡 Natural Single-Sentence Answer Formatting
+The chatbot answers questions directly in clean, complete natural sentences (e.g., *"Croatia lost the 2018 World Cup final match."*) without cluttering response text with raw internal bracket tags (like `[Pandas Result]` or `[1]`). Clean pill badges in the UI indicate the answer origin (e.g. 📊 **Computed from dataset**, 🗄️ **From dataset**, 🌐 **Web search result**).
 
 ---
 
-## 🖥️ Demo
+## 💡 How Hybrid RAG Works & Storage Deep Dive
 
-<div align="center">
+### 1. Document Chunking & Indexing Strategy
+When a dataset (CSV/Excel) is loaded, `data/loader.py` computes an **MD5 checksum hash** of the raw file contents (`file_hash`). `data/chunker.py` transforms the DataFrame into 4 distinct text chunk types:
 
-| Tab 1 — Dataset Overview | Tab 2 — Visualizations | Tab 3 — AI Chatbot |
-|:---:|:---:|:---:|
-| Metrics, data preview, column info, descriptive stats | 15+ interactive Plotly charts | Natural language Q&A over your data |
-
-</div>
-
----
-
-## ✨ Features
-
-### 🗂️ Tab 1 · Dataset Overview
-| Feature | Description |
-|---|---|
-| **Key Metric Cards** | Rows, columns, numeric count, missing %, duplicate rows |
-| **Data Preview** | First 50 rows in an interactive sortable table |
-| **Descriptive Statistics** | Mean, std, min, max, quartiles for all columns |
-| **Column Info Table** | Data type, null count, null%, unique values, sample value |
-
-### 📈 Tab 2 · Visualizations (15 Chart Types)
-| # | Chart | When shown |
+| Chunk Type | Purpose & Content | Example |
 |---|---|---|
-| 1 | **Missing Values Bar** | Always |
-| 2 | **Histograms + Marginal Box** | Numeric columns |
-| 3 | **Box Plots** | Numeric columns |
-| 4 | **Correlation Heatmap** | ≥ 2 numeric cols |
-| 5 | **Scatter Matrix (Pairplot)** | ≥ 2 numeric cols |
-| 6 | **Violin Plots** | Numeric columns |
-| 7 | **Value Count Bar Charts** | Categorical columns |
-| 8 | **Pie Charts** | Low-cardinality categoricals (≤10 unique) |
-| 9 | **Time Series Line Charts** | Date-type columns |
-| 10 | **ECDF (Cumulative Distribution)** | Numeric columns |
-| 11 | **Bubble Chart** | ≥ 3 numeric cols |
-| 12 | **Treemap** | Cat + numeric columns |
-| 13 | **Sunburst Chart** | ≥ 2 categorical cols |
-| 14 | **Funnel Chart** | Categorical columns |
-| 15 | **Grouped Bar Chart** | Cat + ≥ 2 numeric cols |
-| 16 | **Pivot Heatmap** | Cat + numeric columns |
-
-### 🤖 Tab 3 · AI Chatbot
-- Ask questions in **plain English** — e.g. *"What is the average revenue by region?"*
-- The AI writes **DuckDB SQL**, runs it locally, then explains the results in friendly language
-- Shows the **SQL query used** for full transparency
-- **Suggested starter questions** based on your columns
-- Persistent **chat history** within a session with a clear button
-- Lightning-fast inference on **Groq's free tier** — no paid API needed
-- Powered by LLaMA 3.3-70B for superior accuracy and context understanding
+| **Row Chunks** | Serializes rows in batches of 50 as `col: val \| col: val` for record lookup. | `Year: 2018 \| Winner: France \| Runner-up: Croatia` |
+| **Stats Chunk** | Textual summary of numeric columns via `describe()`. | `Age: mean=34.2, std=8.1, min=18, max=65` |
+| **Column Info** | Data types, null cell counts, unique value counts per column. | `Age: dtype=int64, non_null=998, null=2 (0.2%), unique=47` |
+| **Correlation** | Pearson correlation matrix serialized as text. | `Salary: Age=0.72, YearsExp=0.81` |
 
 ---
 
-## 🛠️ Tech Stack
+### 2. Hybrid Retrieval & Execution Workflow
 
-| Layer | Technology | Purpose |
-|---|---|---|
-| **UI** | [Streamlit](https://streamlit.io) | Web interface & interactivity |
-| **AI / LLM** | [Meta LLaMA 3.3-70B Versatile](https://groq.com) | Advanced natural language understanding & SQL generation |
-| **AI Client** | [Groq API](https://groq.com) | Ultra-fast serverless LLM inference (free tier available) |
-| **Query Engine** | [DuckDB](https://duckdb.org) | In-process SQL execution on CSV data |
-| **Visualization** | [Plotly](https://plotly.com/python) | 15+ interactive chart types |
-| **Data** | [Pandas](https://pandas.pydata.org) + [NumPy](https://numpy.org) | Data loading & processing |
-| **Secrets** | [python-dotenv](https://pypi.org/project/python-dotenv) | Secure `.env`-based API key loading |
+```
+                        ┌─────────────┐
+                        │  User Query │
+                        └──────┬──────┘
+                               │
+                               ▼
+                      ┌─────────────────┐
+                      │  Intent Router  │◄─── new_query / follow_up / comparison
+                      └────────┬────────┘
+                               │
+               ┌───────────────┴───────────────┐
+               │        Hybrid Retrieval        │
+               │                               │
+               ▼                               ▼
+    ┌─────────────────────┐        ┌─────────────────────┐
+    │  Keyword Search     │        │  Semantic Search    │
+    │  BM25 Sparse Index  │        │  FAISS Vector Store │
+    └──────────┬──────────┘        └──────────┬──────────┘
+               │                               │
+               └───────────────┬───────────────┘
+                               │
+                               ▼
+                  ┌────────────────────────┐
+                  │  Reciprocal Rank       │
+                  │  Fusion (RRF)          │◄─── merges BM25 + FAISS rankings
+                  └────────────┬───────────┘
+                               │
+                               ▼
+                  ┌────────────────────────┐
+                  │  Is Comparison Query?  │
+                  └────────────┬───────────┘
+                    No │       │ Yes
+                       │       ▼
+                       │  ┌─────────────────────┐
+                       │  │ Pre-Rerank          │◄─── Round Robin Interleave
+                       │  │ Round Robin         │
+                       │  └──────────┬──────────┘
+                       │             │
+                       └──────┬──────┘
+                              │
+                              ▼
+                  ┌────────────────────────┐
+                  │  Cross-Encoder         │◄─── ms-marco-MiniLM-L-6-v2
+                  │  Reranker              │     scores every (query, doc) pair
+                  └────────────┬───────────┘
+                               │
+                               ▼
+                  ┌────────────────────────┐
+                  │  CRAG Document Grader  │◄─── LLM grades: relevant / not
+                  └────────────┬───────────┘
+                               │
+                               ▼
+                  ┌────────────────────────┐
+                  │  Context Quality Check │
+                  └────────────┬───────────┘
+              Low │             │ High
+              Quality           │ Quality
+                  │             ▼
+                  │  ┌─────────────────────────────────┐
+                  │  │  Pandas Direct Query            │◄─── LLM writes Python
+                  │  │  + Tavily Web (news only)       │     executed on DataFrame
+                  │  └──────────────┬──────────────────┘
+                  │                 │
+                  │                 ▼
+                  │  ┌─────────────────────────────────┐
+                  │  │  Groq LLM (groq/compound)       │◄─── Token streaming
+                  │  │  (Natural single sentence)      │
+                  │  └──────────────┬──────────────────┘
+                  │                 │
+                  │                 ▼
+                  │  ┌─────────────────────────────────┐
+                  │  │  Streamed Response              │
+                  │  │  (Clean natural text + UI badge)│
+                  │  └──────────────┬──────────────────┘
+                  │
+                  ▼
+       ┌─────────────────────┐
+       │  Query Rewrite      │──► retry (max 2 times)
+       │  & Retry            │
+       └─────────────────────┘
+```
+
+#### Step-by-Step Retrieval & Execution:
+1. **Intent Routing**: Classifies the query as `new_query`, `follow_up`, or `comparison`. Follow-ups automatically enrich the prompt with prior turn context.
+2. **Hybrid Retrieval**: Runs sparse BM25 keyword search and FAISS dense vector search concurrently to capture both exact terminology and semantic intent.
+3. **Reciprocal Rank Fusion (RRF)**: Merges sparse and dense search results using rank position scoring.
+4. **Comparison Interleaving**: For comparison queries, candidate chunks are round-robin interleaved per entity to ensure balanced entity coverage before reranking.
+5. **Cross-Encoder Reranking**: Uses `ms-marco-MiniLM-L-6-v2` to compute explicit relevance logits for each candidate chunk against the question.
+6. **CRAG Document Grading & Retry Loop**: A fast binary LLM relevance grader verifies retrieved context. If quality falls below 40%, an LLM query rewriter optimizes the search query and retries up to 2 times.
+7. **Pandas Code Execution**: For exact aggregations, minimums/maximums, or filtering, the LLM generates a single-line Python pandas expression, evaluated safely in a local namespace on `df`.
+8. **Automatic Web Search Fallback (Tavily/Google)**: If the dataset chunks and Pandas execution cannot answer the question (CRAG rejected all chunks or query is missing from dataset), the system automatically performs a web search via Tavily.
+9. **Answer Not Found Fallback**: If web search also yields no results, the system explicitly responds: `"Answer not found in dataset or web search."`
+10. **Single-Sentence Response Generation**: The Groq LLM synthesizes context into a clean, complete single-sentence answer without bracketed tag noise.
 
 ---
 
-## 🚀 Getting Started
+### 💾 Where & How Data, Indices, and History Are Stored
 
-### Prerequisites
-- Python 3.10 or higher
-- A free [Groq account](https://console.groq.com)
+All storage operations occur **100% locally** within the project folder. No external database or cloud storage is required.
 
-### 1 · Clone the repository
-
-```bash
-git clone https://github.com/roylaxmikanta/AI-Data-Analysis-Agent.git
-cd AI-Data-Analysis-Agent
+```
+AI-Data-Analysis-Agent/
+├── .faiss_cache/                 ← Local FAISS Vector Index Cache
+│   └── <file_hash>/
+│       ├── index.faiss            ← Serialized FAISS index
+│       └── index.pkl              ← Docstore metadata & chunk mappings
+│
+├── .chat_history/                ← Persistent Session JSON Store
+│   └── <file_hash>.json           ← Conversation history per dataset
+│
+└── logs/                         ← Rotating Application Logs
+    └── app.log                    ← System execution logs (5MB rotating)
 ```
 
-### 2 · Install dependencies
+#### 1. FAISS Vector Cache (`.faiss_cache/<file_hash>/`)
+- **Location**: `.faiss_cache/<MD5_HASH>/`
+- **Files**: `index.faiss` and `index.pkl`
+- **How it works**:
+  When a file is loaded, its MD5 hash is calculated. If a folder matching `<file_hash>` exists in `.faiss_cache/`, FAISS loads the index instantly from disk, bypassing embedding re-computation. If not, HuggingFace `all-MiniLM-L6-v2` generates embeddings, builds the FAISS index, and saves it to `.faiss_cache/` for future instant loads.
 
-```bash
-pip install -r requirements.txt
-```
+#### 2. Persistent Chat History (`.chat_history/<file_hash>.json`)
+- **Location**: `.chat_history/<MD5_HASH>.json`
+- **Format**: JSON array of message objects containing:
+  - `role`: `"user"` or `"assistant"`
+  - `content`: Message text
+  - `source_type`: `"dataset"`, `"pandas+dataset"`, `"web"`, etc.
+  - `timestamp`: ISO-8601 UTC timestamp
+- **How it works**:
+  Every question and answer pair is appended and saved immediately to `.chat_history/<file_hash>.json`. When a user re-uploads or opens a previously analyzed dataset, the app detects `<file_hash>` and restores the full conversation history automatically.
 
-### 3 · Create your `.env` file
-
-In the project root, create a file named `.env`:
-
-```env
-GROQ_API_KEY=your_groq_api_key_here
-```
-
-> 🔑 **Get a free key →** [console.groq.com/keys](https://console.groq.com/keys)  
-> Sign up for free and generate an API key — no credit card required.
-
-> ✅ `.env` is already in `.gitignore`. Your key will **never** be committed to Git.
-
-### 4 · Run the app
-
-```bash
-streamlit run ai_data_analyst.py
-```
-
-Open your browser at **[http://localhost:8501](http://localhost:8501)** 🎉
+#### 3. Application Logging (`logs/app.log`)
+- **Location**: `logs/app.log`
+- **How it works**:
+  Uses a `RotatingFileHandler` with a maximum size of 5 MB and 3 backup log files. Logs capture pipeline execution details including intent routing, retrieved chunk counts, pandas expression evaluation, CRAG grading scores, and timing.
 
 ---
 
@@ -155,117 +199,148 @@ Open your browser at **[http://localhost:8501](http://localhost:8501)** 🎉
 
 ```
 AI-Data-Analysis-Agent/
+├── app.py                         ← Streamlit entry point
+├── ai_data_analyst.py             ← Original monolith (preserved, still works)
+├── requirements.txt               ← All dependencies
+├── .env                           ← API keys & configuration
+├── verify_imports.py              ← Environment verification script
 │
-├── 📄 ai_data_analyst.py    ← Main Streamlit application (all logic)
-├── 📄 requirements.txt      ← Python dependencies
-├── 🔒 .env                  ← Your API key (NOT committed to Git)
-├── 📄 .gitignore            ← Excludes .env and other sensitive files
-└── 📄 README.md             ← You are here
+├── core/
+│   ├── config.py                  ← Env vars: Groq model, Tavily, RAG, persistence config
+│   └── logger.py                  ← Centralized get_logger() factory
+│
+├── data/
+│   ├── loader.py                  ← CSV/Excel loading + preprocessing + file hashing
+│   └── chunker.py                 ← DataFrame → 4 types of text chunks
+│
+├── rag/
+│   ├── embedder.py                ← HuggingFace embeddings (cached via @st.cache_resource)
+│   ├── vector_store.py            ← FAISS index build / disk-save / load (3-tier cache)
+│   ├── bm25_index.py              ← BM25 sparse keyword index
+│   ├── intent_router.py           ← Intent routing: new / follow-up / comparison
+│   ├── rrf.py                     ← Reciprocal Rank Fusion + Round Robin interleaving
+│   ├── crag_grader.py             ← CRAG document relevance grader
+│   ├── retriever.py               ← Full hybrid RAG pipeline orchestrator
+│   ├── reranker.py                ← Cross-encoder reranking (ms-marco-MiniLM)
+│   ├── query_rewriter.py          ← Query rewriting + web trigger detection
+│   └── persistence.py             ← Chat history save/load/clear per file hash
+│
+├── ui/
+│   ├── styles.py                  ← Global CSS (glassmorphism dark theme)
+│   ├── overview.py                ← Tab 1: Dataset Overview
+│   ├── visualizations.py          ← Tab 2: 15+ Plotly charts
+│   └── chatbot.py                 ← Tab 3: Hybrid RAG Chatbot UI
+│
+├── utils/
+│   └── helpers.py                 ← Shared utilities
+│
+├── .faiss_cache/                  ← Local FAISS vector cache (auto-created, gitignored)
+├── .chat_history/                 ← Persistent chat sessions (auto-created, gitignored)
+└── logs/                          ← Rotating log files (auto-created, gitignored)
 ```
 
 ---
 
-## 🔐 Security & Privacy
+## 🛠️ Tech Stack
 
-| Concern | How it's handled |
-|---|---|
-| **API Key exposure** | Loaded from `.env` at runtime, never shown in UI |
-| **Git safety** | `.env` excluded from version control via `.gitignore` |
-| **Data privacy** | Your uploaded file stays **100% local** — saved to a temp file, never sent to any server |
-| **LLM calls** | Only the column schema + sample rows are sent to HuggingFace for context |
-
----
-
-## 💡 How the AI Chatbot Works
-
-The chatbot uses a **tool-free 3-step pipeline** powered by Groq's ultra-fast inference:
-
-```
-┌─────────────────────────────────────────────────────────┐
-│  User asks a question in natural language               │
-│         ↓                                               │
-│  LLaMA-3.3-70B generates a DuckDB SQL query (⚡ fast)   │
-│         ↓                                               │
-│  SQL runs locally on your data via DuckDB               │
-│         ↓                                               │
-│  LLaMA-3.3-70B explains the result in plain English     │
-│         ↓                                               │
-│  User sees: explanation + SQL used for transparency     │
-└─────────────────────────────────────────────────────────┘
-```
-
-> **Why Groq?** Ultra-fast token generation (thousands of tokens/sec) means you get results in milliseconds, not seconds. Perfect for iterative data exploration. No tool-calling API needed — the LLM just writes SQL as text, which we parse and execute locally.
+| Layer | Technology | Purpose |
+|---|---|---|
+| **UI** | [Streamlit](https://streamlit.io) | Web interface & streaming (`st.write_stream`) |
+| **LLM Engine** | [Groq API](https://groq.com) | Ultra-fast inference with `groq/compound` |
+| **RAG Orchestration** | [LangChain](https://langchain.com) | Prompt templates, hybrid chains, streaming |
+| **Vector Store** | [FAISS](https://faiss.ai) | Dense vector similarity search |
+| **Sparse Index** | [Rank-BM25](https://github.com/dorianbrown/rank_bm25) | BM25 keyword retrieval |
+| **Embeddings** | [sentence-transformers](https://sbert.net) | `all-MiniLM-L6-v2` — free, 100% local |
+| **Reranking** | [CrossEncoder](https://sbert.net) | `ms-marco-MiniLM-L-6-v2` precision scoring |
+| **Web Search** | [Tavily](https://tavily.com) | Grounded web search fallback |
+| **Visualization** | [Plotly](https://plotly.com/python) | 15+ interactive Plotly charts |
+| **Data Engine** | [Pandas](https://pandas.pydata.org) | Dataset manipulation & Python pandas execution |
 
 ---
 
-## 📦 Dependencies
+## 🚀 Getting Started
 
+### 1. Clone the repository
+```bash
+git clone https://github.com/roylaxmikanta/AI-Data-Analysis-Agent.git
+cd AI-Data-Analysis-Agent
 ```
-streamlit>=1.41.1        # Web UI framework
-duckdb>=1.4.1            # In-process SQL engine
-pandas                   # Data loading and manipulation
-numpy>=1.26.4            # Numerical computing
-plotly>=5.0.0            # Interactive visualizations
-python-dotenv>=1.0.0     # .env file loading
-groq>=0.9.0              # Groq API client for fast LLM inference
-openpyxl                 # Excel file support
+
+### 2. Install dependencies
+```bash
+pip install -r requirements.txt
 ```
+
+### 3. Configure `.env`
+Create or edit `.env` in the root folder:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+TAVILY_API_KEY=your_tavily_api_key_here
+ENABLE_WEB_SEARCH=true
+GROQ_MODEL=groq/compound
+```
+
+### 4. Run the application
+```bash
+streamlit run app.py
+```
+
+Open your browser at **[http://localhost:8501](http://localhost:8501)** 🎉
 
 ---
 
-## 🎯 Example Questions to Ask the Chatbot
+## 🐳 Docker Containerization
 
-```
-"What are the top 5 products by sales?"
-"How many rows have missing values?"
-"What is the average age grouped by gender?"
-"Show me the minimum and maximum salary."
-"Which category appears most frequently?"
-"How many unique customers are there?"
-"What is the total revenue by region?"
-"How many missing values are in each column?"
-```
+You can run the entire application inside a containerized Docker environment without installing Python or dependencies locally.
 
-### 🛡️ Smart Query Generation
-The chatbot includes defensive SQL generation features:
-- **TRY_CAST protection** — Handles columns stored as text that should be numeric
-- **NULL handling** — Properly manages missing values in aggregations
-- **Type inference** — Auto-detects and converts data types intelligently
-- **Error recovery** — Falls back gracefully if a query fails, showing the attempted SQL
+### Option A: Using Docker Compose (Recommended)
 
----
+1. Make sure your `.env` file exists with your `GROQ_API_KEY`:
+   ```env
+   GROQ_API_KEY=your_groq_api_key_here
+   TAVILY_API_KEY=your_tavily_api_key_here
+   ENABLE_WEB_SEARCH=true
+   GROQ_MODEL=groq/compound
+   ```
 
-## 🤝 Contributing
+2. Start the containerized service:
+   ```bash
+   docker-compose up -d --build
+   ```
 
-Contributions are welcome! Here's how:
+3. Open your browser at **[http://localhost:8501](http://localhost:8501)**.
 
-1. **Fork** the repository
-2. **Create** a feature branch: `git checkout -b feature/your-feature`
-3. **Commit** your changes: `git commit -m 'feat: add something awesome'`
-4. **Push** to the branch: `git push origin feature/your-feature`
-5. **Open** a Pull Request
+4. To stop the service:
+   ```bash
+   docker-compose down
+   ```
 
-Please open an issue first for major changes to discuss the approach.
+### Option B: Using Docker CLI
+
+1. Build the Docker image:
+   ```bash
+   docker build -t ai-data-analyst .
+   ```
+
+2. Run the container with environment variables and local volume persistence:
+   ```bash
+   docker run -d \
+     -p 8501:8501 \
+     --env-file .env \
+     -v $(pwd)/.faiss_cache:/app/.faiss_cache \
+     -v $(pwd)/.chat_history:/app/.chat_history \
+     -v $(pwd)/logs:/app/logs \
+     --name ai_data_analysis_agent \
+     ai-data-analyst
+   ```
+
+3. View container logs:
+   ```bash
+   docker logs -f ai_data_analysis_agent
+   ```
 
 ---
 
 ## 📄 License
-
 This project is licensed under the [MIT License](LICENSE) — free to use, modify and distribute.
-
----
-
-## 👨‍💻 Author
-
-**Laxmikanta Roy**  
-[![GitHub](https://img.shields.io/badge/GitHub-roylaxmikanta-181717?style=flat-square&logo=github)](https://github.com/roylaxmikanta)
-
----
-
-<div align="center">
-
-**⭐ Star this repo if you found it useful!**
-
-*Built with ❤️ using Streamlit · Groq · DuckDB · Plotly*
-
-</div>

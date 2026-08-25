@@ -1,0 +1,7 @@
+[server]
+# Disable the file watcher that tries to scan all transformers/torchvision modules
+# and floods the console with "No module named torchvision" warnings.
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
