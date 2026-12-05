@@ -106,15 +106,16 @@ When a dataset (CSV/Excel) is loaded, `data/loader.py` computes an **MD5 checksu
                                │
                                ▼
                   ┌────────────────────────┐
-                  │  CRAG Document Grader  │◄─── LLM grades: relevant / not
+                  │  Quality Gate (2-stage)│◄─── rerank score decides
+                   │  GOOD / borderline /   │     GOOD≥0.60 · grader · POOR<0.25
                   └────────────┬───────────┘
                                │
                                ▼
                   ┌────────────────────────┐
-                  │  Context Quality Check │
+                  │  Context is good?      │◄─── quality_score ≥ QUALITY_THRESHOLD
                   └────────────┬───────────┘
-              Low │             │ High
-              Quality           │ Quality
+              No │             │ Yes
+              (rewrite)          │ (proceed)
                   │             ▼
                   │  ┌─────────────────────────────────┐
                   │  │  Pandas Direct Query            │◄─── LLM writes Python
@@ -123,34 +124,41 @@ When a dataset (CSV/Excel) is loaded, `data/loader.py` computes an **MD5 checksu
                   │                 │
                   │                 ▼
                   │  ┌─────────────────────────────────┐
-                  │  │  Groq LLM (groq/compound)       │◄─── Token streaming
+                  │  │  Groq LLM (GROQ_MODEL)          │◄─── Token streaming
                   │  │  (Natural single sentence)      │
                   │  └──────────────┬──────────────────┘
                   │                 │
                   │                 ▼
                   │  ┌─────────────────────────────────┐
-                  │  │  Streamed Response              │
+                  │  │  Streamed Response + Trace      │
                   │  │  (Clean natural text + UI badge)│
                   │  └──────────────┬──────────────────┘
                   │
                   ▼
        ┌─────────────────────┐
-       │  Query Rewrite      │──► retry (max 2 times)
+       │  Query Rewrite      │──► retry 1: schema-aware keyword rewrite
        │  & Retry            │
        └─────────────────────┘
 ```
 
 #### Step-by-Step Retrieval & Execution:
 1. **Intent Routing**: Classifies the query as `new_query`, `follow_up`, or `comparison`. Follow-ups automatically enrich the prompt with prior turn context.
-2. **Hybrid Retrieval**: Runs sparse BM25 keyword search and FAISS dense vector search concurrently to capture both exact terminology and semantic intent.
-3. **Reciprocal Rank Fusion (RRF)**: Merges sparse and dense search results using rank position scoring.
+2. **Hybrid Retrieval**: Runs sparse BM25 keyword search and FAISS dense vector search (with real distances) for the original query **and** any rewrites, capturing both exact terminology and semantic intent.
+3. **Reciprocal Rank Fusion (RRF)**: Merges *every* ranked list (original + rewrites) using rank-position scoring — the original query always stays in the mix.
 4. **Comparison Interleaving**: For comparison queries, candidate chunks are round-robin interleaved per entity to ensure balanced entity coverage before reranking.
-5. **Cross-Encoder Reranking**: Uses `ms-marco-MiniLM-L-6-v2` to compute explicit relevance logits for each candidate chunk against the question.
-6. **CRAG Document Grading & Retry Loop**: A fast binary LLM relevance grader verifies retrieved context. If quality falls below 40%, an LLM query rewriter optimizes the search query and retries up to 2 times.
-7. **Pandas Code Execution**: For exact aggregations, minimums/maximums, or filtering, the LLM generates a single-line Python pandas expression, evaluated safely in a local namespace on `df`.
-8. **Automatic Web Search Fallback (Tavily/Google)**: If the dataset chunks and Pandas execution cannot answer the question (CRAG rejected all chunks or query is missing from dataset), the system automatically performs a web search via Tavily.
-9. **Answer Not Found Fallback**: If web search also yields no results, the system explicitly responds: `"Answer not found in dataset or web search."`
-10. **Single-Sentence Response Generation**: The Groq LLM synthesizes context into a clean, complete single-sentence answer without bracketed tag noise.
+5. **Cross-Encoder Reranking**: Uses `ms-marco-MiniLM-L-6-v2` to score the **full** chunk (token-truncated, `batch_size=16`) and returns sigmoid-normalised 0–1 relevance scores.
+6. **2-Stage Quality Gate** (cheap → expensive):
+   - **Stage 1 (free, local)** — if the top-1 rerank score ≥ `RERANK_STRONG` (0.60) the context is GOOD, no LLM call.
+   - **Stage 2 (borderline)** — if `RERANK_WEAK` (0.25) ≤ top-1 < `RERANK_STRONG`, a **single batched** CRAG grader call returns a JSON `[1,0,1,1,0]` verdict (one LLM call per attempt, fail-open).
+   - If top-1 < `RERANK_WEAK` the context is POOR immediately (no LLM call).
+7. **Query Rewrite & Retry**: Only on POOR quality. Retry 1 = schema-aware keyword rewrite (column names + sample values are injected into the prompt); Retry 2 = HyDE (or decomposition). Up to `MAX_RETRIES` (2). The **best attempt** (highest top rerank score) is always kept; only a best score below `RERANK_FLOOR` (0.10) yields no docs and triggers web search.
+8. **Pandas Code Execution**: For exact aggregations, minimums/maximums, or filtering, the LLM generates a single-line pandas expression, evaluated in a restricted sandbox (`__builtins__` disabled, forbidden tokens rejected) on `df`.
+9. **Automatic Web Search Fallback (Tavily)**: Runs when the dataset + pandas yield nothing, **or** the question contains live-info keywords (`needs_web_search`).
+10. **Answer Not Found Fallback**: If web search also yields no results, the system explicitly responds: `"Answer not found in dataset or web search."`
+11. **Single-Sentence Response Generation**: The Groq LLM (model from `GROQ_MODEL`) synthesizes context into a clean, complete single-sentence answer without bracketed tag noise.
+12. **Retrieval Trace**: Every run emits a `RetrievalTrace` (intent, queries, hit counts, rerank scores, quality + source, retries, fallbacks, per-stage timings) shown in the UI's "How I found this" panel and stored with the message.
+
+> **Tunables** (env vars, see `core/config.py`): `RERANK_STRONG` (0.60), `RERANK_WEAK` (0.25), `QUALITY_THRESHOLD` (0.40), `MAX_RETRIES` (2), `RERANK_FLOOR` (0.10), `FAISS_TOP_K` (6).
 
 ---
 

@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 
 
-def render_overview(df: pd.DataFrame) -> None:
+def render_overview(df: pd.DataFrame, theme: str = "dark") -> None:
     """Display key metrics, data preview, descriptive stats, and column info."""
     import numpy as np
 
@@ -44,7 +44,7 @@ def render_overview(df: pd.DataFrame) -> None:
 
     # ── Data preview ──────────────────────────────────────────────────────────
     st.markdown(
-        f'<div class="section-header">👁️ Data Preview &nbsp;<span style="font-size:0.85rem;font-weight:400;color:rgba(255,255,255,0.45);">({len(df):,} rows × {len(df.columns)} cols)</span></div>',
+        f'<div class="section-header">👁️ Data Preview &nbsp;<span style="font-size:0.85rem;font-weight:400;color:var(--muted);">({len(df):,} rows × {len(df.columns)} cols)</span></div>',
         unsafe_allow_html=True,
     )
     st.dataframe(df, width="stretch", height=600)

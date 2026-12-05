@@ -5,3 +5,14 @@ fileWatcherType = "none"
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+backgroundColor = "#262624"
+secondaryBackgroundColor = "#30302e"
+primaryColor = "#d97757"
+textColor = "#ececec"
+font = "sans serif"

@@ -2,7 +2,7 @@ import sys
 print('=== Import Verification ===')
 
 try:
-    from rag.persistence import save_chat_history, load_chat_history, now_iso
+    from rag.persistence import create_chat, load_chat, list_chats, now_iso
     print('OK  rag.persistence')
 except Exception as e:
     print(f'FAIL rag.persistence: {e}')

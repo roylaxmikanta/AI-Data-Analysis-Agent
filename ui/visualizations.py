@@ -13,15 +13,25 @@ import plotly.graph_objects as go
 import streamlit as st
 
 
-def render_visualizations(df: pd.DataFrame) -> None:
-    """Auto-generate and display all chart types for *df*."""
+def render_visualizations(df: pd.DataFrame, theme: str = "dark") -> None:
+    """Auto-generate and display all chart types for *df* (theme-aware)."""
     numeric_cols = df.select_dtypes(include=np.number).columns.tolist()
     cat_cols     = df.select_dtypes(include=["object", "category"]).columns.tolist()
 
-    PLOT_BG    = "rgba(0,0,0,0)"
-    PAPER_BG   = "rgba(0,0,0,0)"
-    FONT_COLOR = "rgba(255,255,255,0.85)"
-    GRID_COLOR = "rgba(255,255,255,0.08)"
+    dark = (theme != "light")
+    TEMPLATE   = "plotly_dark" if dark else "plotly_white"
+    PLOT_BG    = "#262624" if dark else "#faf9f5"
+    PAPER_BG   = "#262624" if dark else "#faf9f5"
+    FONT_COLOR = "#ececec" if dark else "#1f1e1d"
+    GRID_COLOR = "rgba(236,236,236,0.08)" if dark else "rgba(31,30,29,0.10)"
+
+    # Accent colourway (warm accent first, then calm supporting hues)
+    ACCENT   = "#d97757"
+    BLUE     = "#6c9bd1"
+    GREEN    = "#8fbf8f"
+    GOLD     = "#d9b36c"
+    PURPLE   = "#b58fd6"
+    COLORWAY = [ACCENT, BLUE, GREEN, GOLD, PURPLE]
 
     layout_defaults = dict(
         plot_bgcolor=PLOT_BG,
@@ -45,7 +55,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
         missing_df, x="Column", y="Pct",
         color="Pct", color_continuous_scale="RdYlGn_r",
         title="Missing Values (%)", labels={"Pct": "Missing %"},
-        template="plotly_dark",
+        template=TEMPLATE,
     )
     fig_miss.update_layout(**layout_defaults)
     st.plotly_chart(fig_miss, width="stretch")
@@ -60,8 +70,8 @@ def render_visualizations(df: pd.DataFrame) -> None:
                 with row_cols[j]:
                     fig = px.histogram(
                         df, x=col, nbins=40, marginal="box",
-                        color_discrete_sequence=["#667eea"],
-                        title=f"Distribution: {col}", template="plotly_dark",
+                        color_discrete_sequence=[ACCENT],
+                        title=f"Distribution: {col}", template=TEMPLATE,
                     )
                     fig.update_layout(**layout_defaults)
                     st.plotly_chart(fig, width="stretch")
@@ -71,11 +81,11 @@ def render_visualizations(df: pd.DataFrame) -> None:
         fig_box = go.Figure()
         for col in numeric_cols:
             fig_box.add_trace(go.Box(
-                y=df[col].dropna(), name=col, boxmean="sd", marker_color="#764ba2",
+                y=df[col].dropna(), name=col, boxmean="sd", marker_color=GREEN,
             ))
         fig_box.update_layout(
             title="Box Plots – All Numeric Columns",
-            template="plotly_dark", **layout_defaults,
+            template=TEMPLATE, **layout_defaults,
         )
         st.plotly_chart(fig_box, width="stretch")
 
@@ -90,7 +100,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
             ))
             fig_corr.update_layout(
                 title="Pearson Correlation Matrix",
-                template="plotly_dark", **layout_defaults,
+                template=TEMPLATE, **layout_defaults,
             )
             st.plotly_chart(fig_corr, width="stretch")
 
@@ -116,7 +126,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
                                 fig_pair.add_trace(
                                     go.Histogram(
                                         x=_df_pair[col_x],
-                                        marker_color="#667eea",
+                                        marker_color=ACCENT,
                                         opacity=0.75,
                                         showlegend=False,
                                         nbinsx=20,
@@ -131,7 +141,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
                                         mode="markers",
                                         marker=dict(
                                             size=3,
-                                            color="#f093fb",
+                                            color=BLUE,
                                             opacity=0.55,
                                         ),
                                         showlegend=False,
@@ -147,7 +157,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
                     fig_pair.update_layout(
                         title="Scatter Matrix (SVG)",
                         height=160 * n,
-                        template="plotly_dark",
+                        template=TEMPLATE,
                         **layout_defaults,
                     )
                     st.plotly_chart(fig_pair, width="stretch")
@@ -162,8 +172,8 @@ def render_visualizations(df: pd.DataFrame) -> None:
                     with row_cols[j]:
                         fig_v = px.violin(
                             df, y=col, box=True, points="outliers",
-                            color_discrete_sequence=["#f093fb"],
-                            title=f"Violin: {col}", template="plotly_dark",
+                            color_discrete_sequence=[BLUE],
+                            title=f"Violin: {col}", template=TEMPLATE,
                         )
                         fig_v.update_layout(**layout_defaults)
                         st.plotly_chart(fig_v, width="stretch")
@@ -177,7 +187,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
             fig_bar = px.bar(
                 vc, x=col, y="Count", color="Count",
                 color_continuous_scale="Viridis",
-                title=f"Value Counts: {col}", template="plotly_dark",
+                title=f"Value Counts: {col}", template=TEMPLATE,
             )
             fig_bar.update_layout(**layout_defaults)
             st.plotly_chart(fig_bar, width="stretch")
@@ -185,8 +195,8 @@ def render_visualizations(df: pd.DataFrame) -> None:
             if df[col].nunique() <= 10:
                 fig_pie = px.pie(
                     vc, names=col, values="Count",
-                    color_discrete_sequence=px.colors.sequential.Plasma,
-                    title=f"Proportion: {col}", template="plotly_dark",
+                    color_discrete_sequence=COLORWAY,
+                    title=f"Proportion: {col}", template=TEMPLATE,
                 )
                 fig_pie.update_layout(**layout_defaults)
                 st.plotly_chart(fig_pie, width="stretch")
@@ -199,8 +209,8 @@ def render_visualizations(df: pd.DataFrame) -> None:
         for ncol in numeric_cols[:3]:
             fig_ts = px.line(
                 df.sort_values(date_col), x=date_col, y=ncol,
-                title=f"{ncol} over Time", template="plotly_dark",
-                color_discrete_sequence=["#667eea"],
+                title=f"{ncol} over Time", template=TEMPLATE,
+                color_discrete_sequence=[ACCENT],
             )
             fig_ts.update_layout(**layout_defaults)
             st.plotly_chart(fig_ts, width="stretch")
@@ -219,16 +229,16 @@ def render_visualizations(df: pd.DataFrame) -> None:
                         fig_ecdf = go.Figure(
                             go.Scatter(
                                 x=_s, y=_y, mode="lines",
-                                line=dict(color="#f093fb", width=2),
+                                line=dict(color=BLUE, width=2),
                                 fill="tozeroy",
-                                fillcolor="rgba(240,147,251,0.12)",
+                                fillcolor="rgba(108,155,209,0.12)",
                                 name=col,
                             )
                         )
                         fig_ecdf.update_layout(
                             title=f"ECDF: {col}",
                             xaxis_title=col, yaxis_title="Cumulative Probability",
-                            template="plotly_dark", **layout_defaults,
+                            template=TEMPLATE, **layout_defaults,
                         )
                         st.plotly_chart(fig_ecdf, width="stretch")
                     except Exception:
@@ -242,7 +252,8 @@ def render_visualizations(df: pd.DataFrame) -> None:
         fig_bub = px.scatter(
             df.dropna(subset=[x_c, y_c, s_c]),
             x=x_c, y=y_c, size=s_c, color=color_col, size_max=40,
-            title=f"Bubble: {x_c} vs {y_c} (size={s_c})", template="plotly_dark",
+            title=f"Bubble: {x_c} vs {y_c} (size={s_c})", template=TEMPLATE,
+            color_discrete_sequence=COLORWAY,
         )
         fig_bub.update_layout(**layout_defaults)
         st.plotly_chart(fig_bub, width="stretch")
@@ -255,7 +266,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
         tm_df = df.groupby(tc)[nc].sum().reset_index().rename(columns={nc: "Total"})
         fig_tree = px.treemap(
             tm_df, path=[tc], values="Total",
-            title=f"Treemap: {tc} by {nc}", template="plotly_dark",
+            title=f"Treemap: {tc} by {nc}", template=TEMPLATE,
             color="Total", color_continuous_scale="Plasma",
         )
         fig_tree.update_layout(**layout_defaults)
@@ -269,7 +280,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
             fig_sun = px.sunburst(
                 sb_df, path=[cat_cols[0], cat_cols[1]], values=numeric_cols[0],
                 title=f"Sunburst: {cat_cols[0]} → {cat_cols[1]} by {numeric_cols[0]}",
-                template="plotly_dark", color=numeric_cols[0],
+                template=TEMPLATE, color=numeric_cols[0],
                 color_continuous_scale="Plasma",
             )
             fig_sun.update_layout(**layout_defaults)
@@ -285,8 +296,8 @@ def render_visualizations(df: pd.DataFrame) -> None:
         fv.columns = [fc, "Count"]
         fig_fun = px.funnel(
             fv, x="Count", y=fc,
-            title=f"Funnel: Top values in {fc}", template="plotly_dark",
-            color_discrete_sequence=["#667eea"],
+            title=f"Funnel: Top values in {fc}", template=TEMPLATE,
+            color_discrete_sequence=[ACCENT],
         )
         fig_fun.update_layout(**layout_defaults)
         st.plotly_chart(fig_fun, width="stretch")
@@ -299,8 +310,8 @@ def render_visualizations(df: pd.DataFrame) -> None:
             fig_grp = px.bar(
                 grp_df.melt(id_vars=cat_cols[0], value_vars=numeric_cols[:3]),
                 x=cat_cols[0], y="value", color="variable", barmode="group",
-                title=f"Grouped Avg by {cat_cols[0]}", template="plotly_dark",
-                color_discrete_sequence=px.colors.qualitative.Vivid,
+                title=f"Grouped Avg by {cat_cols[0]}", template=TEMPLATE,
+                color_discrete_sequence=COLORWAY,
             )
             fig_grp.update_layout(**layout_defaults)
             st.plotly_chart(fig_grp, width="stretch")
@@ -318,7 +329,7 @@ def render_visualizations(df: pd.DataFrame) -> None:
             fig_ph = px.bar(
                 piv_sorted, x=cat_cols[0], y=numeric_cols[0],
                 color=numeric_cols[0], color_continuous_scale="RdBu",
-                title=f"Mean {numeric_cols[0]} by {cat_cols[0]}", template="plotly_dark",
+                title=f"Mean {numeric_cols[0]} by {cat_cols[0]}", template=TEMPLATE,
             )
             fig_ph.update_layout(**layout_defaults)
             st.plotly_chart(fig_ph, width="stretch")
