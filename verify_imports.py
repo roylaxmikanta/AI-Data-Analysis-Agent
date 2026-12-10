@@ -39,10 +39,10 @@ except Exception as e:
     print(f'FAIL config: {e}')
 
 try:
-    from ui.chatbot import render_chatbot
-    print('OK  ui.chatbot')
+    from server.main import app
+    print('OK  server.main')
 except Exception as e:
-    print(f'FAIL ui.chatbot: {e}')
+    print(f'FAIL server.main: {e}')
 
 print()
 print('=== needs_web_search() test ===')

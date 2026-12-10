@@ -60,6 +60,7 @@ from core.config import (
     FAISS_TOP_K,
     GROQ_API_KEY,
     GROQ_MODEL,
+    GROQ_FALLBACK_MODEL,
     LLM_MAX_TOKENS,
     LLM_TEMPERATURE,
     MAX_RETRIES,
@@ -336,11 +337,11 @@ def ask_streaming(
                     if cleaned_token:
                         yield cleaned_token
         except Exception as exc:
-            log.warning("LLM streaming error (%s), falling back to groq/compound…", exc)
+            log.warning("LLM streaming error (%s), falling back to %s…", exc, GROQ_FALLBACK_MODEL)
             try:
                 fallback_llm = ChatGroq(
                     api_key=GROQ_API_KEY,
-                    model="groq/compound",
+                    model=GROQ_FALLBACK_MODEL,
                     temperature=LLM_TEMPERATURE,
                     max_tokens=min(LLM_MAX_TOKENS, 1024),
                     streaming=True,

@@ -19,7 +19,8 @@ load_dotenv(_ROOT / ".env")
 
 # ── Groq / LLM ───────────────────────────────────────────────────────────────
 GROQ_API_KEY: str      = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL: str        = os.getenv("GROQ_MODEL", "groq/compound")
+GROQ_MODEL: str        = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_FALLBACK_MODEL: str = os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
 LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.0"))
 LLM_MAX_TOKENS: int    = int(os.getenv("LLM_MAX_TOKENS", "1024"))
 

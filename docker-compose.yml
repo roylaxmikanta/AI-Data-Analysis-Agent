@@ -5,11 +5,12 @@ services:
       dockerfile: Dockerfile
     container_name: ai_data_analysis_agent
     ports:
-      - "8501:8501"
+      - "7860:7860"
     env_file:
       - .env
     volumes:
-      - ./.faiss_cache:/app/.faiss_cache
-      - ./.chat_history:/app/.chat_history
-      - ./logs:/app/logs
+      - ./.chats:/home/user/app/.chats
+      - ./.uploads:/home/user/app/.uploads
+      - ./.app_state:/home/user/app/.app_state
+      - ./.faiss_cache:/home/user/app/.faiss_cache
     restart: unless-stopped

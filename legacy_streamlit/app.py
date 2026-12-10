@@ -9,6 +9,10 @@ Run:  streamlit run app.py
 """
 from __future__ import annotations
 
+import sys as _sys
+import pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent))
+
 import io
 import os
 from datetime import datetime

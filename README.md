@@ -6,7 +6,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.41%2B-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Groq](https://img.shields.io/badge/Groq-groq%2Fcompound-FF6B35?style=for-the-badge)](https://groq.com)
+[![Groq](https://img.shields.io/badge/Groq-gpt--oss--120b-FF6B35?style=for-the-badge)](https://groq.com)
 [![LangChain](https://img.shields.io/badge/LangChain-0.3%2B-1C3C3C?style=for-the-badge)](https://langchain.com)
 [![FAISS](https://img.shields.io/badge/FAISS-Dense_Search-0066CC?style=for-the-badge)](https://faiss.ai)
 [![BM25](https://img.shields.io/badge/BM25-Sparse_Search-8B5CF6?style=for-the-badge)](https://github.com/dorianbrown/rank_bm25)
@@ -254,7 +254,7 @@ AI-Data-Analysis-Agent/
 | Layer | Technology | Purpose |
 |---|---|---|
 | **UI** | [Streamlit](https://streamlit.io) | Web interface & streaming (`st.write_stream`) |
-| **LLM Engine** | [Groq API](https://groq.com) | Ultra-fast inference with `groq/compound` |
+| **LLM Engine** | [Groq API](https://groq.com) | Ultra-fast inference with `openai/gpt-oss-120b` |
 | **RAG Orchestration** | [LangChain](https://langchain.com) | Prompt templates, hybrid chains, streaming |
 | **Vector Store** | [FAISS](https://faiss.ai) | Dense vector similarity search |
 | **Sparse Index** | [Rank-BM25](https://github.com/dorianbrown/rank_bm25) | BM25 keyword retrieval |
@@ -286,67 +286,71 @@ Create or edit `.env` in the root folder:
 GROQ_API_KEY=your_groq_api_key_here
 TAVILY_API_KEY=your_tavily_api_key_here
 ENABLE_WEB_SEARCH=true
-GROQ_MODEL=groq/compound
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 ### 4. Run the application
 ```bash
-streamlit run app.py
+python run.py
 ```
 
-Open your browser at **[http://localhost:8501](http://localhost:8501)** 🎉
+Open your browser at **[http://localhost:8000](http://localhost:8000)** 🎉
 
 ---
 
-## 🐳 Docker Containerization
+## 🐳 Docker
 
-You can run the entire application inside a containerized Docker environment without installing Python or dependencies locally.
+```bash
+docker compose up -d --build      # then open http://localhost:7860
+docker compose down
+```
+Uses `.env` for keys. Chats/uploads persist in the mounted `.chats/`, `.uploads/`, `.faiss_cache/` folders.
 
-### Option A: Using Docker Compose (Recommended)
+---
 
-1. Make sure your `.env` file exists with your `GROQ_API_KEY`:
-   ```env
-   GROQ_API_KEY=your_groq_api_key_here
-   TAVILY_API_KEY=your_tavily_api_key_here
-   ENABLE_WEB_SEARCH=true
-   GROQ_MODEL=groq/compound
+## ☁️ Free public deployment (Hugging Face Spaces)
+
+Hugging Face Spaces (Docker) is free, has 16 GB RAM (needed for the embedding/reranker models) and gives you a public `https://<user>-ai-data-analysis-agent.hf.space` link.
+
+1. Create a token with **Write** permission: https://huggingface.co/settings/tokens
+2. Deploy (re-run the same command to publish updates):
+   ```powershell
+   $env:HF_TOKEN = "hf_xxx"
+   python deploy_hf.py
    ```
+   `deploy_hf.py` reads `GROQ_API_KEY` / `TAVILY_API_KEY` from `.env` and stores them as private Space secrets.
 
-2. Start the containerized service:
-   ```bash
-   docker-compose up -d --build
-   ```
+Notes: free Spaces sleep after ~48 h idle (they wake on the next visit) and storage is ephemeral — uploaded data/chats reset when the Space restarts. Each visitor only sees their own chats (cookie-based), and requests are rate-limited to protect your Groq quota.
 
-3. Open your browser at **[http://localhost:8501](http://localhost:8501)**.
+---
 
-4. To stop the service:
-   ```bash
-   docker-compose down
-   ```
+## 🌐 Run the web app (FastAPI + custom UI)
 
-### Option B: Using Docker CLI
+The primary front-end is a hand-written HTML/CSS/JS UI served by FastAPI
+(no Streamlit). The old Streamlit app is preserved in `legacy_streamlit/`.
 
-1. Build the Docker image:
-   ```bash
-   docker build -t ai-data-analyst .
-   ```
+```bash
+# 1. Install deps (first time)
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 
-2. Run the container with environment variables and local volume persistence:
-   ```bash
-   docker run -d \
-     -p 8501:8501 \
-     --env-file .env \
-     -v $(pwd)/.faiss_cache:/app/.faiss_cache \
-     -v $(pwd)/.chat_history:/app/.chat_history \
-     -v $(pwd)/logs:/app/logs \
-     --name ai_data_analysis_agent \
-     ai-data-analyst
-   ```
+# 2. Set keys in .env  (GROQ_API_KEY, GROQ_MODEL, optional TAVILY_API_KEY, APP_NAME, USER_NAME)
 
-3. View container logs:
-   ```bash
-   docker logs -f ai_data_analysis_agent
-   ```
+# 3. Run
+python run.py
+#    or: uvicorn server.main:app --reload --port 8000
+```
+
+Open **http://localhost:8000**.
+
+- `APP_NAME` (default `AI Data Analyst`) sets the product name.
+- Dark/light theme is persisted in `.app_state/prefs.json` (no flash on refresh).
+- Chats live in `.chats/<id>.json`, uploads in `.uploads/`, all git-ignored.
+- API docs: http://localhost:8000/api/docs
+
+### Legacy Streamlit app (optional)
+```bash
+streamlit run legacy_streamlit/app.py
+```
 
 ---
 

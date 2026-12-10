@@ -106,6 +106,7 @@ def create_chat(
     dataset: Optional[dict] = None,
     title: str = "New chat",
     title_is_auto: bool = True,
+    owner: Optional[str] = None,
 ) -> dict:
     """Create a brand-new empty chat and persist it. Returns the chat dict."""
     now = now_iso()
@@ -119,6 +120,8 @@ def create_chat(
         "dataset":       dataset,
         "messages":      [],
     }
+    if owner:
+        chat["owner"] = owner
     _atomic_write(_chat_path(chat["id"]), chat)
     log.info("Created chat %s", chat["id"])
     return chat
@@ -135,14 +138,21 @@ def save_chat(chat: dict) -> None:
     _atomic_write(_chat_path(chat["id"]), chat)
 
 
-def list_chats() -> List[dict]:
+def _visible(data: dict, owner: Optional[str]) -> bool:
+    """owner=None → no filtering; otherwise own chats + legacy ownerless ones."""
+    if owner is None:
+        return True
+    return data.get("owner") in (None, "", owner)
+
+
+def list_chats(owner: Optional[str] = None) -> List[dict]:
     """Return light metadata for all chats, pinned first then updated desc."""
     chats: List[dict] = []
     for p in CHATS_DIR.glob("*.json"):
         if p.name.endswith(".tmp"):
             continue
         data = _read_json(p)
-        if data and data.get("id"):
+        if data and data.get("id") and _visible(data, owner):
             chats.append(_light(data))
     chats.sort(key=lambda c: (not c["pinned"], _neg_time(c["updated"])))
     return chats
@@ -196,17 +206,17 @@ def delete_chat(chat_id: str) -> None:
     log.info("Deleted chat %s", chat_id)
 
 
-def search_chats(query: str) -> List[dict]:
+def search_chats(query: str, owner: Optional[str] = None) -> List[dict]:
     """Case-insensitive search over title + message text. Returns light meta."""
     q = (query or "").strip().lower()
     if not q:
-        return list_chats()
+        return list_chats(owner)
     out: List[dict] = []
     for p in CHATS_DIR.glob("*.json"):
         if p.name.endswith(".tmp"):
             continue
         data = _read_json(p)
-        if not data or not data.get("id"):
+        if not data or not data.get("id") or not _visible(data, owner):
             continue
         if q in str(data.get("title", "")).lower():
             out.append(_light(data))
@@ -268,18 +278,22 @@ def _hash_in_use(file_hash: str, exclude: Optional[str] = None) -> bool:
 
 # ── Preferences ───────────────────────────────────────────────────────────────
 
-def load_prefs() -> dict:
-    """Load app-wide preferences (defaults: dark theme)."""
-    data = _read_json(APP_STATE_DIR / "prefs.json")
+def _prefs_path(owner: Optional[str]) -> Path:
+    return APP_STATE_DIR / (f"prefs_{owner}.json" if owner else "prefs.json")
+
+
+def load_prefs(owner: Optional[str] = None) -> dict:
+    """Load preferences (per visitor when *owner* given; default dark theme)."""
+    data = _read_json(_prefs_path(owner))
     if not data:
         return {"theme": "dark"}
     data.setdefault("theme", "dark")
     return data
 
 
-def save_prefs(prefs: dict) -> None:
-    """Persist app-wide preferences atomically."""
-    _atomic_write(APP_STATE_DIR / "prefs.json", prefs)
+def save_prefs(prefs: dict, owner: Optional[str] = None) -> None:
+    """Persist preferences atomically."""
+    _atomic_write(_prefs_path(owner), prefs)
 
 
 # ── Legacy migration ──────────────────────────────────────────────────────────

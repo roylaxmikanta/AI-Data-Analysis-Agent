@@ -209,6 +209,12 @@ __marimo__/
 # RAG / Vector Store cache (generated locally, never commit)
 .faiss_cache/
 
+# Runtime data (one-file-per-chat store, uploads, prefs)
+.chats/
+.uploads/
+.app_state/
+.chat_history/
+
 # Application logs
 logs/
 

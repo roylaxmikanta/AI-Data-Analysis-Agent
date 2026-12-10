@@ -1,5 +1,9 @@
-# ── Core UI & Data ────────────────────────────────────────────────────────────
-streamlit>=1.43
+# ── Web server & UI ───────────────────────────────────────────────────────────
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+httpx                   # FastAPI TestClient (tests)
+streamlit>=1.43         # legacy_streamlit/ app (optional)
 pandas
 numpy==1.26.4
 plotly>=5.0.0

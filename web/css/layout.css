@@ -1,0 +1,23 @@
+#app { display: flex; height: 100vh; overflow: hidden; }
+#sidebar {
+  width: 300px; flex: 0 0 300px; background: var(--sidebar);
+  border-right: 1px solid var(--bd); display: flex; flex-direction: column;
+  transition: margin-left .2s ease; overflow: hidden;
+}
+#sidebar.collapsed { margin-left: -300px; }
+#main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+#topbar { height: 56px; flex: 0 0 56px; border-bottom: 1px solid var(--bd);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 18px; gap: 12px; }
+#view { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+#composer { flex: 0 0 auto; padding: 8px 18px 18px; }
+#inspector {
+  width: 380px; flex: 0 0 380px; background: var(--card);
+  border-left: 2px solid var(--accent); overflow-y: auto;
+  transition: margin-right .2s ease;
+}
+#inspector[hidden] { display: none; }
+
+@media (max-width: 900px) {
+  #sidebar { position: fixed; z-index: 40; height: 100%; box-shadow: 0 0 40px var(--shadow); }
+  #inspector { position: fixed; right: 0; top: 0; height: 100%; z-index: 45; box-shadow: 0 0 40px var(--shadow); }
+}

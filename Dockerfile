@@ -1,38 +1,36 @@
-# Use official Python 3.11 slim base image
+# AI Data Analysis Agent – FastAPI backend + static web UI (web/)
+# Works on Hugging Face Spaces (Docker SDK, port 7860) and anywhere Docker runs.
 FROM python:3.11-slim
 
-# Prevent Python from writing .pyc files and enable unbuffered logging
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/home/user/.cache/huggingface \
+    HOST=0.0.0.0 \
+    PORT=7860 \
+    RELOAD=false
 
-# Install system build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    curl \
-    git \
-    && rm -rf /var/lib/apt/lists/*
+# Non-root user (required by Hugging Face Spaces, good practice elsewhere)
+RUN useradd -m -u 1000 user
+USER user
+ENV PATH=/home/user/.local/bin:$PATH
+WORKDIR /home/user/app
 
-# Set working directory
-WORKDIR /app
+# CPU-only torch (~200 MB instead of ~2 GB), then the rest
+COPY --chown=user requirements-deploy.txt .
+RUN pip install --user torch --index-url https://download.pytorch.org/whl/cpu \
+ && pip install --user -r requirements-deploy.txt
 
-# Copy requirements first for optimal layer caching
-COPY requirements.txt .
+# Bake the embedding + reranker models into the image (no cold-start download)
+RUN python -c "from sentence_transformers import SentenceTransformer, CrossEncoder; \
+SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2'); \
+CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')"
 
-# Install dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+COPY --chown=user . .
+RUN mkdir -p .chats .uploads .app_state .faiss_cache .chat_history logs
 
-# Copy the rest of the application
-COPY . .
+EXPOSE 7860
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD python -c "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:%s/api/health'%os.getenv('PORT','7860'))" || exit 1
 
-# Ensure storage directories exist
-RUN mkdir -p .faiss_cache .chat_history logs
-
-# Expose Streamlit default port
-EXPOSE 8501
-
-# Healthcheck for Streamlit service
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD curl --fail http://localhost:8501/_stcore/health || exit 1
-
-# Launch Streamlit application
-CMD ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+CMD ["python", "run.py"]
